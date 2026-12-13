@@ -22,3 +22,9 @@ python3 timeline.py
 
 130 seconds. A rename record with a stable file identifier would help. The modified copy fails validation. The manifest must itself come from a trusted source.
 </details>
+
+## Testler / Tests
+
+```sh
+python3 -m unittest -v
+```

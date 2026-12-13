@@ -2,6 +2,7 @@
 import argparse
 import csv
 import hashlib
+import io
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -15,15 +16,17 @@ def timeline(folder):
             raise ValueError("Invalid manifest entry")
         seen.add(name)
         path = folder / name
-        if path.is_symlink():
+        if path.is_symlink() or not path.is_file():
             raise ValueError("Use regular files")
         content = path.read_bytes()
         if hashlib.sha256(content).hexdigest() != digest:
             raise ValueError(f"Digest mismatch for {name}")
-        records = csv.DictReader(content.decode("utf-8-sig").splitlines(), strict=True)
+        records = csv.DictReader(io.StringIO(content.decode("utf-8-sig"), newline=""), strict=True)
         if records.fieldnames != ["time", "action", "item"]:
             raise ValueError("Unexpected columns")
         for event in records:
+            if event["time"] is None:
+                raise ValueError("Missing timestamp")
             timestamp = datetime.fromisoformat(event["time"])
             if not timestamp.tzinfo or not event["action"] or not event["item"] or None in event:
                 raise ValueError("Incomplete event")
@@ -40,6 +43,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         for time, source, line, action, item in timeline(args.folder):
-            print(time.isoformat(), f"{source}:{line}", action, item)
+            print(time.isoformat(), f"{source}:{line}", repr(action), repr(item))
     except (OSError, ValueError, csv.Error) as error:
         parser.error(str(error))
