@@ -28,3 +28,16 @@ python3 timeline.py
 ```sh
 python3 -m unittest -v
 ```
+
+## Rust ile ön kontrol / Rust preflight
+
+Rust aracı her CSV dosyasını akış hâlinde okur. Listede olmayan CSV dosyalarını ve değişen içerikleri işaretler. Başarılı denetimden sonra Python zaman çizelgesini üretir.
+
+Run from the project root on a stable local copy with a trusted manifest. Rust checks regular files against the manifest and flags extra CSVs in the top directory. Python independently verifies the listed bytes it parses. Keep the copy unchanged during both steps.
+
+~~~sh
+cargo test --locked
+cargo run --locked -- case-01 && python3 timeline.py case-01
+~~~
+
+Output columns are status, byte count and file name. Exit 0 means all checks passed, 3 flags changed or unlisted CSVs, 1 indicates invalid or unreadable input, and 2 indicates incorrect usage.
