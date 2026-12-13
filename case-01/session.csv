@@ -1,0 +1,3 @@
+time,action,item
+2026-02-02T12:01:10+00:00,opened,session-A
+2026-02-02T12:09:13+00:00,closed,session-A
