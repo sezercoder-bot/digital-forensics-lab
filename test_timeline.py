@@ -34,3 +34,21 @@ class TimelineTests(unittest.TestCase):
         manifest.write_text(manifest.read_text() * 2)
         with self.assertRaisesRegex(ValueError, "Invalid manifest"):
             timeline(self.folder)
+
+    def test_elapsed_and_hidden_items(self):
+        from timeline import report
+        data = report(timeline(self.folder), hide_items=True)
+        self.assertEqual(data["duration_s"], 483)
+        self.assertEqual([e["gap_s"] for e in data["events"]], [0, 130, 231, 122])
+        self.assertTrue(all("item" not in e for e in data["events"]))
+        self.assertEqual(data["events"][2]["elapsed_s"], 361)
+
+    def test_symlink_manifest(self):
+        manifest = self.folder / "SHA256SUMS"
+        manifest.rename(self.folder / "original")
+        try:
+            manifest.symlink_to("original")
+        except OSError:
+            self.skipTest("Symlinks unavailable")
+        with self.assertRaisesRegex(ValueError, "regular manifest"):
+            timeline(self.folder)

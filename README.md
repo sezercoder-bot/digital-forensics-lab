@@ -41,3 +41,13 @@ cargo run --locked -- case-01 && python3 timeline.py case-01
 ~~~
 
 Output columns are status, byte count and file name. Exit 0 means all checks passed, 3 flags changed or unlisted CSVs, 1 indicates invalid or unreadable input, and 2 indicates incorrect usage.
+
+## Olay aralıkları / Time gaps
+
+~~~sh
+python3 timeline.py case-01 --json --hide-items
+~~~
+
+Örnekteki dört olay 483 saniyeye yayılır. En uzun ara 231 saniyedir. Her satırın kaynağını ve UTC zamanını raporda görebilirsin.
+
+The JSON includes seconds since the first event and since the previous event. Use --hide-items to omit the item field. Source file names and action labels remain visible, so review the output before sharing.
