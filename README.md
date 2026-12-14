@@ -51,3 +51,14 @@ python3 timeline.py case-01 --json --hide-items
 Örnekteki dört olay 483 saniyeye yayılır. En uzun ara 231 saniyedir. Her satırın kaynağını ve UTC zamanını raporda görebilirsin.
 
 The JSON includes seconds since the first event and since the previous event. Use --hide-items to omit the item field. Source file names and action labels remain visible, so review the output before sharing.
+
+## Etkinlik kümeleri / Activity sessions
+
+~~~sh
+python3 timeline.py case-01 --sessions 130
+python3 -m unittest test_sessions
+~~~
+
+Özet, doğrulanmış olayları aradaki boşluk 130 saniyeyi geçtiğinde ayırır. Örnekte 231 saniyelik kesinti iki grup oluşturur. Her grubun ilk ve son kaynak satırına dönerek kontrol edebilirsin.
+
+The grouped JSON retains UTC boundaries, action counts and source references while omitting item values. Equal gaps stay together. A quiet interval in the records does not establish user inactivity.

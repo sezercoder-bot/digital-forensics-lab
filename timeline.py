@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import io
+from collections import Counter
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -58,17 +59,41 @@ def report(entries, hide_items=False):
             "events": events}
 
 
+def sessions(entries, seconds):
+    """Partition the verified UTC timeline at gaps strictly above the limit."""
+    if seconds < 0:
+        raise ValueError("Use a nonnegative gap")
+    groups = []
+    previous = None
+    for stamp, source, line, action, _ in entries:
+        gap = (stamp - previous).total_seconds() if previous else 0
+        if previous is None or gap > seconds:
+            groups.append(dict(start=stamp.isoformat(), prior_gap_s=gap, actions=Counter(),
+                               first=[source, line], count=0))
+        group = groups[-1]
+        group["actions"][action] += 1
+        group["last"] = [source, line]
+        group["end"] = stamp.isoformat()
+        group["count"] += 1
+        previous = stamp
+    return groups
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, default=Path(__file__).with_name("case-01"), nargs="?")
     parser.add_argument("--json", action="store_true", help="Emit a structured UTC timeline")
     parser.add_argument("--hide-items", action="store_true", help="Omit item values from JSON")
+    parser.add_argument("--sessions", type=int, metavar="GAP_SECONDS",
+                        help="Group events and omit items from JSON")
     args = parser.parse_args()
-    if args.hide_items and not args.json:
+    if args.hide_items and not args.json and args.sessions is None:
         parser.error("--hide-items requires --json")
     try:
         records = timeline(args.folder)
-        if args.json:
+        if args.sessions is not None:
+            print(json.dumps(sessions(records, args.sessions), indent=2))
+        elif args.json:
             print(json.dumps(report(records, args.hide_items), indent=2))
         else:
             for time, source, line, action, item in records:
