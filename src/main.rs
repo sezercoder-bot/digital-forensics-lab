@@ -96,4 +96,40 @@ mod tests {
         assert!(manifest("xyz  a.csv").is_err());
         assert!(manifest("").is_err())
     }
+    #[test]
+    fn manifest_edge_cases() {
+        let lower = "a".repeat(64);
+        let upper = "A".repeat(64);
+        assert!(manifest(&format!("{upper}  a.csv\r\n")).is_ok());
+        assert!(manifest(&format!("{lower}  a.csv\n\n")).is_err());
+        assert!(manifest(&format!("{}  a.csv", "a".repeat(63))).is_err());
+        assert!(manifest(&format!("{}  a.csv", "a".repeat(65))).is_err());
+        assert!(manifest(&format!("{}  a.csv", "g".repeat(64))).is_err());
+        assert!(manifest(&format!("{lower} a.csv")).is_err());
+        assert!(manifest(&format!("{lower}  a\t.csv")).is_err());
+        assert!(manifest(&format!("{lower}  A.CSV")).is_err());
+    }
+    #[test]
+    fn audit_detects_mismatch_unlisted_and_missing() {
+        let base = env::temp_dir().join(format!("case_audit_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        let data = b"time,action,item\n";
+        let digest = format!("{:x}", Sha256::digest(data));
+        fs::write(base.join("a.csv"), data).unwrap();
+        fs::write(base.join("SHA256SUMS"), format!("{digest}  a.csv\n")).unwrap();
+        fs::write(base.join("notes.txt"), b"ignored").unwrap();
+        assert!(audit(&base).unwrap());
+
+        fs::write(base.join("extra.CSV"), b"unlisted").unwrap();
+        assert!(!audit(&base).unwrap());
+        fs::remove_file(base.join("extra.CSV")).unwrap();
+
+        fs::write(base.join("a.csv"), b"tampered").unwrap();
+        assert!(!audit(&base).unwrap());
+
+        fs::remove_file(base.join("a.csv")).unwrap();
+        assert!(audit(&base).is_err());
+        let _ = fs::remove_dir_all(&base);
+    }
 }
